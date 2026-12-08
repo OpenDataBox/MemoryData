@@ -1978,10 +1978,19 @@ class AgentWrapper:
         self.cognee_system_dir = os.path.abspath(os.path.join(self.agent_save_to_folder, ".cognee_system"))
         self.cognee_data_dir = os.path.abspath(os.path.join(self.agent_save_to_folder, ".data_storage"))
         self.cognee_cache_dir = os.path.abspath(os.path.join(self.agent_save_to_folder, ".cognee_cache"))
+        self.cognee_logs_dir = os.path.join(
+            os.path.dirname(os.path.abspath(self.agent_save_to_folder)),
+            ".cognee_logs",
+        )
         self.cognee_pending_datasets = set()
         os.makedirs(self.cognee_system_dir, exist_ok=True)
         os.makedirs(self.cognee_data_dir, exist_ok=True)
         os.makedirs(self.cognee_cache_dir, exist_ok=True)
+        os.makedirs(self.cognee_logs_dir, exist_ok=True)
+        # Cognee creates one process-wide file handler on first import. Keep
+        # every exp_N context in this run on the same artifact path, outside
+        # the user's default ~/.cognee/logs directory.
+        os.environ["COGNEE_LOGS_DIR"] = self.cognee_logs_dir
         os.environ["COGNEE_SKIP_CONNECTION_TEST"] = (
             "true" if agent_config.get("cognee_skip_connection_test", True) else "false"
         )
@@ -1994,6 +2003,7 @@ class AgentWrapper:
         cognee.config.system_root_directory(self.cognee_system_dir)
         cognee.config.data_root_directory(self.cognee_data_dir)
         get_base_config().cache_root_directory = self.cognee_cache_dir
+        get_base_config().logs_root_directory = self.cognee_logs_dir
 
         cognee_llm_model = self.model
         if self.model_provider == "openai_compatible":

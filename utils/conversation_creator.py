@@ -1,4 +1,4 @@
-from utils.eval_other_utils import chunk_text_into_sentences
+from evaluation.eval_other_utils import chunk_text_into_sentences
 from benchmark.memoryagentbench.loader import load_eval_data
 from benchmark.memoryagentbench.prompts.benchmark_templates import get_template
 

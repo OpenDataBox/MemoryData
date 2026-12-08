@@ -10,7 +10,7 @@ from collections import defaultdict
 from utils.conversation_creator import ConversationCreator
 from utils.agent import AgentWrapper, _build_zep_local_namespace
 from tqdm import tqdm
-from utils.eval_other_utils import metrics_summarization
+from evaluation.eval_other_utils import metrics_summarization
 from utils.provider_utils import (
     resolve_base_url as _resolve_base_url,
     resolve_env_value as _resolve_env_value,
