@@ -1,0 +1,32 @@
+name: memorydata-memorag
+
+channels:
+  - conda-forge
+  # MInference 0.1.6 falls back to a source build with the validated Torch
+  # 2.13/CUDA 12.9 stack, so provide the matching compiler in this environment.
+
+dependencies:
+  - python=3.11.13
+  - libsqlite=3.50
+  - cuda-nvcc=12.9.86
+  - cuda-cudart-dev=12.9
+  - gcc_linux-64=13.4
+  - gxx_linux-64=13.4
+  - pip
+  - uv
+  - pip:
+      # Keep Torch and FAISS on one pip-managed CUDA dependency chain. This
+      # avoids loading duplicate Conda and pip CUDA libraries in one process.
+      - --extra-index-url https://download.pytorch.org/whl/cu129
+      - torch==2.13.0+cu129
+      - torchvision==0.28.0+cu129
+      # The historical faiss-gpu 1.7.2 wheel is CPython-3.10-only. This CUDA
+      # 12 wheel supports CPython 3.11, NumPy 1.x, and the public preset's GPU
+      # FAISS calls without changing MemoRAG code.
+      - faiss-gpu-cu12==1.9.0.post1
+      - -r requirements.txt
+
+# MInference's setup imports Torch while building. After creating and
+# activating this environment, install it as documented in README.md with:
+#   CUDA_HOME="$CONDA_PREFIX" uv pip install \
+#     --no-build-isolation-package minference minference==0.1.6.0

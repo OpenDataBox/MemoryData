@@ -1,0 +1,62 @@
+name: memorydata-memos
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python=3.11.13
+  - libsqlite=3.50
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu129
+      # Shared MemoryData runner and benchmark dependencies.
+      - numpy==1.26.4
+      - pandas
+      - pillow
+      - tqdm
+      - dill
+      - toml
+      - python-dotenv
+      - PyYAML
+      - pydantic==2.12.5
+      - pydantic_core==2.41.5
+      - httpx
+      - requests
+      - torch==2.13.0+cu129
+      - langchain-core==1.2.25
+      - datasets==4.8.4
+      - pyarrow==23.0.1
+      - tiktoken
+      - nltk
+      - editdistance
+      - rouge-score
+
+      # MemOS: config/hybrid_memos.yaml
+      # These constraints mirror methods/MemOS/source/pyproject.toml. The
+      # vendored source is loaded in place by AgentWrapper, so it is not built
+      # as a second installed package.
+      - openai==1.109.1
+      - ollama>=0.5.0,<0.5.1
+      - transformers==4.57.6
+      - tokenizers==0.22.2
+      - tenacity>=9.1.2,<10.0.0
+      - fastapi[all]==0.115.14
+      - starlette==0.46.2
+      - sqlalchemy>=2.0.41,<3.0.0
+      - pymysql>=1.1.0,<2.0.0
+      - scikit-learn>=1.7.0,<2.0.0
+      - fastmcp>=2.10.5,<3.0.0
+      - python-dateutil>=2.9.0.post0,<3.0.0
+      - prometheus-client>=0.23.1,<0.24.0
+      - concurrent-log-handler>=0.9.28,<1.0.0
+      # This is the validated NumPy-1.26-compatible MemOS chunker. Do not
+      # widen it to newer Chonkie releases that require NumPy 2.
+      - chonkie==1.0.7
+      - langchain-text-splitters==1.1.1
+      - qdrant-client==1.18.0
+
+      # LifelongAgentBench / DB-Bench is a first-class benchmark dependency.
+      - docker~=7.1
+      - mysql-connector-python~=9.1
+      - colorama~=0.4.6
+      - sqlglot~=26.7

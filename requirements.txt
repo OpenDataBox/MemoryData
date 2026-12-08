@@ -1,5 +1,13 @@
-# Core Python packages
-# Keep NumPy < 2 for FAISS / MemoRAG wheel compatibility.
+# Shared dependency catalog for the default and MemoRAG environments
+#
+# Dependencies are organized by the 22 public method presets in config/. Each
+# method inherits Shared Runtime; method sections list only incremental
+# dependencies. MemOS and MemoRAG use method-named environments for their
+# incompatible dependency or GPU ABI families.
+
+# Shared Runtime
+# Used by benchmark loading, shared AgentWrapper paths, provider clients, and
+# multiple method implementations.
 numpy<2
 pandas
 pillow
@@ -10,111 +18,77 @@ python-dotenv
 PyYAML
 pydantic==2.12.5
 pydantic_core==2.41.5
-
-# Machine Learning & Deep Learning
+httpx
+requests
+colorama~=0.4.6
 torch
 torchvision
-# Transformers 4.46.x works with the current MemoRAG/minference path
-# without reintroducing the 5.x compatibility breakage.
 transformers==4.46.3
 tokenizers==0.20.4
-huggingface-hub==0.36.2
+datasets==4.8.4
+pyarrow==23.0.1
 tiktoken
-timm
-datasets
-sentence_transformers
-gritlm
-bitsandbytes
-deepspeed
-
-# NVIDIA CUDA packages are managed by torch as dependencies, no need to list them explicitly
-
-# NLP & Text Processing
 nltk
-spacy
-semantic_text_splitter
-langdetect
-dateparser  # vendored SimpleMem dependency
 editdistance
-rank_bm25
-
-# LangChain ecosystem
-langchain==1.2.14
-langchain-cohere
-langchain-community==0.4.1
-langchain-core==1.2.25
-langchain-experimental
-langchain-groq
-langchain-openai
-langchain-text-splitters==1.1.1
-langchain_google_genai
-
-# AI/LLM APIs
 openai==2.30.0
 anthropic
 google-genai
-litellm
-instructor
-zep-cloud==2.22.1
-letta-client==1.10.2
-ollama>=0.5.0,<0.5.1
 tenacity>=9.1.2,<10.0.0
-
-# Letta batch-critical extras
-opentelemetry-exporter-otlp-proto-grpc
-opentelemetry-instrumentation-requests
-marshmallow-sqlalchemy
-datamodel-code-generator
-
-# Database & Vector Storage
-###psycopg2
-pgvector
-qdrant-client
-lancedb
-pylance
-faiss-gpu==1.7.2
-igraph
-neo4j==5.28.1
-graphiti-core==0.24.1
-sqlalchemy>=2.0.41,<3.0.0
+sentence-transformers
 scikit-learn>=1.7.0,<2.0.0
+langchain==1.2.14
+langchain-classic==1.0.3
+langchain-community==0.4.1
+langchain-core==1.2.25
+langchain-openai==1.1.12
+langchain-text-splitters==1.1.1
+langchain-google-genai
 
-# Web & API
-fastapi[all]>=0.115.12,<0.116.0
-fastapi_users
-fastapi-users-db-sqlalchemy
-frontend
-fastmcp>=2.10.5,<3.0.0
-prometheus-client>=0.23.1,<0.24.0
-concurrent-log-handler>=0.9.28,<1.0.0
 
-# Development & Testing
-rouge_score
-deepeval
-ipdb
-swe-rex
+# Reference Baselines
 
-# Utilities & Infrastructure
-matplotlib
-structlog
-limits
-graphistry
-fsspec==2026.3.0
-s3fs
-dlt
+# Long Context
+# Config: config/reference_long_context_agent.yaml
+# No additional dependencies beyond Shared Runtime.
+
+# Simple RAG (BM25)
+# Config: config/reference_simple_rag_bm25.yaml
+rank-bm25
+
+# Embedding RAG
+# Config: config/reference_embedding_rag.yaml
+# The default environment installs FAISS-CPU; only MemoRAG requires GPU FAISS.
+
+
+# Sequential Memory Systems
+
+# Mem0
+# Config: config/sequential_mem0.yaml
 mem0ai==1.0.10
-accelerate
-llmlingua
-python-dateutil>=2.9.0.post0,<3.0.0
-pymysql>=1.1.0,<2.0.0
-chonkie>=1.0.7,<2.0.0
-markitdown[docx,pdf,pptx,xls,xlsx]>=0.1.1,<0.2.0
-schedule>=1.2.2,<2.0.0
-redis>=6.2.0,<7.0.0
-pika>=1.3.2,<2.0.0
+qdrant-client
 
+# MemAgent
+# Config: config/sequential_memagent.yaml
+aiohttp
+
+# MemoChat
+# Config: config/sequential_memochat.yaml
+# No additional dependencies beyond Shared Runtime.
+
+
+# Topological Memory Systems
 
 # Cognee
+# Config: config/topological_cognee.yaml
+litellm==1.83.0
+instructor==1.15.4
+fastapi==0.135.3
+starlette==1.0.0
+fastapi-users
+fastapi-users-db-sqlalchemy
+pgvector
+lancedb
+sqlalchemy>=2.0.41,<3.0.0
 aiolimiter
 aiosqlite
 alembic
@@ -124,12 +98,140 @@ fakeredis
 filetype
 Jinja2
 kuzu==0.11.3
+limits
 networkx
 owlready2==0.50
 pydantic-settings
+pypdf
 python-multipart
 rdflib
+structlog
 
-# Memo RAG
-minference
-#flash_attn
+# Graph RAG
+# Config: config/topological_graph_rag.yaml
+matplotlib
+spacy
+
+# HippoRAG
+# Config: config/topological_hippo_rag_v2_openai.yaml
+# The public preset uses online OpenAI-compatible inference. The vendored
+# offline vLLM backend is optional and is not installed by this manifest.
+filelock
+igraph
+
+# MemTree
+# Config: config/topological_memtree.yaml
+# sentence-transformers is declared in Shared Runtime.
+
+# RAPTOR
+# Config: config/topological_raptor.yaml
+# The LangChain, matplotlib, and scikit-learn dependencies are declared above.
+
+# Zep Cloud
+# Config: config/topological_zep.yaml
+zep-cloud==2.22.1
+
+# Zep Local
+# Config: config/topological_zep_local.yaml
+demjson3
+dirtyjson
+graphiti-core==0.24.1
+neo4j==5.28.1
+
+
+# Hybrid Memory Systems
+
+# A-MEM
+# Config: config/hybrid_a_mem.yaml
+# litellm is shared with Cognee and LightMem; rank-bm25 is shared with the BM25
+# baseline. Ollama remains necessary because the vendored A-MEM runtime imports
+# its backend module during initialization.
+ollama>=0.5.0,<0.5.1
+
+# EverOS
+# Config: config/hybrid_everos.yaml
+# The MemoryData adapter uses Shared Runtime's HTTP client. The independent
+# EverOS service keeps its own dependencies in methods/everos/source/pyproject.toml.
+
+# Letta
+# Config: config/hybrid_letta.yaml
+letta-client==1.10.2
+IPython
+APScheduler
+aiomultiprocess
+brotli
+# Vendored Letta 0.7.0 uses the legacy composio.client.collections API from
+# composio-core alongside the matching pre-0.8 LangChain integration.
+composio-core==0.7.21
+composio-langchain==0.7.20
+datamodel-code-generator
+docstring-parser
+html2text
+llama-index
+llama-index-embeddings-openai
+marshmallow-sqlalchemy
+mcp==1.27.0
+opentelemetry-exporter-otlp-proto-grpc
+opentelemetry-instrumentation-requests
+pathvalidate==3.3.1
+prettytable
+pyhumps
+python-box
+questionary
+sqlalchemy-json
+sqlalchemy-utils
+sqlmodel
+
+# LightMem
+# Config: config/hybrid_lightmem.yaml
+# tokenizers, transformers, litellm, and qdrant-client are declared above.
+# The public preset selects the OpenAI-compatible memory-manager backend;
+# LightMem's optional offline vLLM backend is not a repository requirement.
+
+# MemoRAG
+# Config: config/hybrid_memo_rag.yaml
+# PyTorch, CUDA, and FAISS-GPU are installed by environment-memorag.yml as one
+# pip-managed GPU stack. MInference is then built against that installed Torch.
+accelerate
+einops==0.8.2
+langdetect
+nvidia-ml-py==13.595.45
+semantic-text-splitter==0.32.0
+
+# MemoryOS
+# Config: config/hybrid_memoryos.yaml
+# No additional dependencies beyond Shared Runtime.
+
+# MemOS
+# Config: config/hybrid_memos.yaml
+# Environment: environment-memos.yml
+# MemOS is intentionally excluded from this default environment because its
+# vendored metadata requires openai<2, transformers>=4.51.3, and FastAPI 0.115,
+# which conflict with the tested core Cognee/LangChain stack above.
+
+# Self-RAG
+# Config: config/hybrid_self_rag.yaml
+# The LangChain dependencies are declared in Shared Runtime.
+
+# SimpleMem
+# Config: config/hybrid_simplemem.yaml
+dateparser
+# pyarrow is declared in Shared Runtime because benchmark dataset loading also
+# imports it directly.
+
+
+# Benchmark Integrations
+
+# MemoryAgentBench, LoCoMo, LongBench, and MemBench use Shared Runtime.
+
+# LifelongAgentBench / DB-Bench
+# Config: benchmark/lifelongagentbench/db_bench/config/DBBench.yaml
+# These are first-class runtime dependencies. Docker itself and a reachable
+# Docker daemon remain host prerequisites.
+docker~=7.1
+mysql-connector-python~=9.1
+sqlglot~=26.7
+
+
+# Evaluation and Reporting
+rouge-score

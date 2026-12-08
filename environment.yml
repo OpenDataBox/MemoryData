@@ -1,0 +1,23 @@
+name: memorydata
+
+channels:
+  - conda-forge
+
+dependencies:
+  # Python 3.11.13 is the newest tested conda-forge build that can be paired
+  # with libsqlite 3.50 without pulling an ICU/libstdc++ ABI that conflicts
+  # with pip's PyTorch CUDA wheels.
+  - python=3.11.13
+  - libsqlite=3.50
+  - pip
+  - pip:
+      # The validated runtime uses PyTorch 2.13 with CUDA 12.9. The official
+      # PyTorch index also provides CPython 3.11
+      # wheels, so Conda only supplies the small base interpreter/runtime.
+      - --extra-index-url https://download.pytorch.org/whl/cu129
+      - torch==2.13.0+cu129
+      - torchvision==0.28.0+cu129
+      # Core methods only require the common FAISS API. MemoRAG's GPU-specific
+      # FAISS build lives in environment-memorag.yml.
+      - faiss-cpu==1.12.0
+      - -r requirements.txt
