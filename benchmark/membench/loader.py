@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
+from benchmark.remote_json import load_json_from_local_or_url
 from utils.locomo_utils import build_locomo_storage_text
+
+
+OFFICIAL_MEMBENCH_BASE_URL = (
+    "https://raw.githubusercontent.com/import-myself/Membench/main/MemData"
+)
 
 
 def load_membench_eval_data(dataset_config):
@@ -19,8 +24,7 @@ def load_membench_eval_data(dataset_config):
     scenario_stride = _safe_positive_int(dataset_config.get("membench_scenario_stride"))
     trajectories_per_scenario = _safe_positive_int(dataset_config.get("membench_trajectory_group_size")) or 3
 
-    with open(dataset_path, "r", encoding="utf-8") as file:
-        raw_data = json.load(file)
+    raw_data = _load_membench_data(dataset_path, dataset_config)
 
     processed_rows = []
     source_name = str(dataset_config.get("sub_dataset") or "membench").strip()
@@ -74,6 +78,18 @@ def _resolve_membench_dataset_path(dataset_config):
 
     repo_root = Path(__file__).resolve().parents[2]
     return repo_root / "datasets" / "MemBench" / "MemData" / agent_view / f"{slice_name}.json"
+
+
+def _load_membench_data(dataset_path, dataset_config):
+    slice_name = _resolve_slice_name(dataset_config)
+    agent_view = str(dataset_config.get("membench_agent_view") or "FirstAgent").strip() or "FirstAgent"
+    official_url = f"{OFFICIAL_MEMBENCH_BASE_URL}/{agent_view}/{slice_name}.json"
+    return load_json_from_local_or_url(
+        dataset_path,
+        official_url,
+        timeout=300,
+        dataset_name="MemBench",
+    )
 
 
 def _resolve_slice_name(dataset_config):

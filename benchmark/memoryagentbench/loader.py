@@ -25,7 +25,7 @@ def _get_local_memoryagentbench_path():
     """Return the local MemoryAgentBench save_to_disk path if available."""
     repo_root = Path(__file__).resolve().parents[2]
     candidate = repo_root / "datasets" / "MemoryAgentBench" / "eval_dataset_collection"
-    return candidate if candidate.exists() and any(candidate.iterdir()) else None
+    return candidate if candidate.is_dir() and any(candidate.iterdir()) else None
 
 
 def load_data_huggingface(dataset_name, sub_dataset_source, max_test_samples=None, seed=42):
@@ -60,29 +60,18 @@ def load_data_huggingface(dataset_name, sub_dataset_source, max_test_samples=Non
     # Prefer a local save_to_disk copy to avoid re-downloading during evaluation.
     local_dataset_path = _get_local_memoryagentbench_path()
     if local_dataset_path is not None:
-        try:
-            dataset_dict = load_from_disk(str(local_dataset_path))
-            raw_data = dataset_dict[split_name]
-            print(f"Loaded {len(raw_data)} samples from local disk split '{split_name}' at {local_dataset_path}")
+        dataset_dict = load_from_disk(str(local_dataset_path))
+        raw_data = dataset_dict[split_name]
+        print(f"Loaded {len(raw_data)} samples from local disk split '{split_name}' at {local_dataset_path}")
 
-            original_length = len(raw_data)
-            dataset = raw_data.filter(lambda sample: sample.get("metadata", {}).get("source", "") == sub_dataset_source)
-            print(f"Filtered to {len(dataset)} samples matching source '{sub_dataset_source}' "
-                  f"(from {original_length} total)")
+        original_length = len(raw_data)
+        dataset = raw_data.filter(lambda sample: sample.get("metadata", {}).get("source", "") == sub_dataset_source)
+        print(f"Filtered to {len(dataset)} samples matching source '{sub_dataset_source}' "
+              f"(from {original_length} total)")
 
-            if max_test_samples is not None and len(dataset) > max_test_samples:
-                dataset = dataset.select(range(max_test_samples))
-                print(f"Subsampled to {max_test_samples} samples")
-        except Exception as e:
-            print(f"Warning: failed to load local MemoryAgentBench copy: {e}")
-            print("Falling back to Hugging Face dataset loader.")
-            dataset = _load_and_filter_dataset(
-                huggingface_dataset_name,
-                split_name,
-                sub_dataset_source,
-                max_test_samples,
-                seed,
-            )
+        if max_test_samples is not None and len(dataset) > max_test_samples:
+            dataset = dataset.select(range(max_test_samples))
+            print(f"Subsampled to {max_test_samples} samples")
     else:
         dataset = _load_and_filter_dataset(
             huggingface_dataset_name,

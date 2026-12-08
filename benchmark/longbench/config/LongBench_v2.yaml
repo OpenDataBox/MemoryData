@@ -1,18 +1,18 @@
-# Proportional 150-sample LongBench-v2 subset.
+# Official LongBench v2 dataset.
 dataset: LongBench
 chunk_size: 4096
 debug: false
 seed: 42
 
 context_max_length: 2000000
-sub_dataset: longbench_rep150_proportional
+sub_dataset: longbench_v2
 generation_max_length: 32
-test_files: 'datasets/longBench_rep150_proportional/datasets'
+test_files: datasets/longBench/datasets
 demo_files: ''
 use_chat_template: true
-max_test_samples: 150
+max_test_samples: 503
 shots: 0
-tag: rep150_proportional
+tag: null
 
 longbench_split: train
 longbench_lengths: ''

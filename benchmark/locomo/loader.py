@@ -1,9 +1,14 @@
 """LoCoMo dataset loader for repository evaluation runs."""
 
-import json
 from pathlib import Path
 
+from benchmark.remote_json import load_json_from_local_or_url
 from utils.locomo_utils import build_locomo_storage_text, dedupe_preserve_order
+
+
+OFFICIAL_LOCOMO_URL = (
+    "https://raw.githubusercontent.com/snap-research/locomo/main/data/locomo10.json"
+)
 
 
 def load_locomo_eval_data(dataset_config):
@@ -14,8 +19,7 @@ def load_locomo_eval_data(dataset_config):
     include_categories = _normalize_category_filter(dataset_config.get("locomo_categories"))
     exclude_categories = _normalize_category_filter(dataset_config.get("locomo_exclude_categories"))
 
-    with open(dataset_path, "r", encoding="utf-8") as file:
-        raw_samples = json.load(file)
+    raw_samples = _load_locomo_samples(dataset_path)
 
     processed_samples = [
         _convert_locomo_sample(
@@ -43,6 +47,15 @@ def _resolve_locomo_dataset_path(dataset_config):
 
     repo_root = Path(__file__).resolve().parents[2]
     return repo_root / "datasets" / "LoCoMo" / "locomo10.json"
+
+
+def _load_locomo_samples(dataset_path):
+    return load_json_from_local_or_url(
+        dataset_path,
+        OFFICIAL_LOCOMO_URL,
+        timeout=120,
+        dataset_name="LoCoMo",
+    )
 
 
 def _convert_locomo_sample(sample, sample_index, chunk_size, include_categories=None, exclude_categories=None):

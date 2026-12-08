@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from benchmark.memoryagentbench.hf_datasets import load_from_disk
+from benchmark.memoryagentbench.hf_datasets import load_dataset, load_from_disk
 
 
 def load_longbench_eval_data(dataset_config):
@@ -48,10 +48,7 @@ def _load_longbench_rows(dataset_path: Path, split_name: str):
             "only supports a HuggingFace save_to_disk directory for LongBench."
         )
 
-    raise FileNotFoundError(
-        f"LongBench dataset path not found: {dataset_path}. "
-        "Expected a HuggingFace save_to_disk directory."
-    )
+    return list(load_dataset("THUDM/LongBench-v2", split=split_name))
 
 
 def _filter_longbench_rows(rows, dataset_config):
