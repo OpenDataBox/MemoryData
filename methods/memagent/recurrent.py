@@ -27,6 +27,22 @@ class RecurrentConfig:
     recurrent_max_context_len: int = 120000
     temperature: float = 0.7
     top_p: float = 0.95
+    final_answer_template: Optional[str] = None
+
+
+def format_final_answer_prompt(
+    template: str,
+    *,
+    prompt: str,
+    memory: str,
+) -> str:
+    """Format shared benchmark templates without changing the legacy default."""
+    return template.format(
+        prompt=prompt,
+        memory=memory,
+        question=prompt,
+        memories=memory,
+    )
 
 
 class MemAgentRecurrentRunner:
@@ -70,7 +86,8 @@ class MemAgentRecurrentRunner:
                 print("assistant:")
                 print(clip_long_string(memory))
 
-        final_message = FINAL_ANSWER_TEMPLATE.format(
+        final_message = format_final_answer_prompt(
+            self.config.final_answer_template or FINAL_ANSWER_TEMPLATE,
             prompt=prompt.strip(),
             memory=memory,
         )

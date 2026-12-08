@@ -3999,19 +3999,27 @@ class AgentWrapper:
 
         # Build vectorstore if context changed
         if self.context_id != context_id:
-            from langchain_community.retrievers import BM25Retriever
             docs = [Document(page_content=t, metadata={"source":"Not provided", "chunk":i}) for i,t in enumerate(self.chunks)]
-            self.bm25_retriever = BM25Retriever.from_documents(docs)
-            print(f"\n\nBM25 build vectorstore finished...\n\n")
+            if docs:
+                from langchain_community.retrievers import BM25Retriever
+                self.bm25_retriever = BM25Retriever.from_documents(docs)
+                print(f"\n\nBM25 build vectorstore finished...\n\n")
+            else:
+                # Lifelong benchmarks can intentionally begin without prior memory.
+                self.bm25_retriever = None
+                print(f"\n\nBM25 has no memorized documents; skipping retrieval...\n\n")
         else:
             print(f"\n\nContext {context_id} already processed, skipping BM25 build vectorstore...\n\n")
 
         # Retrieve documents
-        self.bm25_retriever.k = self.retrieve_num
-        if hasattr(self.bm25_retriever, "invoke"):
-            bm25_documents = self.bm25_retriever.invoke(retrieval_query)
+        if self.bm25_retriever is None:
+            bm25_documents = []
         else:
-            bm25_documents = self.bm25_retriever.get_relevant_documents(retrieval_query)
+            self.bm25_retriever.k = self.retrieve_num
+            if hasattr(self.bm25_retriever, "invoke"):
+                bm25_documents = self.bm25_retriever.invoke(retrieval_query)
+            else:
+                bm25_documents = self.bm25_retriever.get_relevant_documents(retrieval_query)
         raw_retrieval_context = [f"{doc.page_content}\n" for doc in bm25_documents]
         system_message = get_template(self.sub_dataset, 'system', self.agent_name)
         retrieval_context = self._fit_retrieved_contexts_to_token_limit(

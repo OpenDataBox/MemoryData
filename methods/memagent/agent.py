@@ -16,6 +16,7 @@ class MemAgent7B:
     recurrent_max_context_len: int = 120000
     temperature: float = 0.7
     top_p: float = 0.95
+    final_answer_template: Optional[str] = None
 
     def __post_init__(self) -> None:
         self.runner = MemAgentRecurrentRunner(
@@ -29,6 +30,7 @@ class MemAgent7B:
                 recurrent_max_context_len=self.recurrent_max_context_len,
                 temperature=self.temperature,
                 top_p=self.top_p,
+                final_answer_template=self.final_answer_template,
             )
         )
 
@@ -51,4 +53,5 @@ def build_memagent(config: Any) -> MemAgent7B:
         recurrent_max_context_len=config.get("recurrent_max_context_len", 120000),
         temperature=config.get("temperature", 0.7),
         top_p=config.get("top_p", 0.95),
+        final_answer_template=config.get("memory_answer_prompt"),
     )

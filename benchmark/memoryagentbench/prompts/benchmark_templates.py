@@ -14,6 +14,12 @@ FACT_EXTRACTION_SHARED_SUFFIX = (
 )
 
 FACT_EXTRACTION_TEMPLATES = {
+    "db_bench": (
+        "Extract faithful memories from prior completed DB-Bench sessions. "
+        "Preserve task questions, table schemas, SQL actions, database observations, "
+        "final answers, and their original order. Do not infer hidden table rows.\n\n"
+        + FACT_EXTRACTION_SHARED_SUFFIX
+    ),
     "ruler_qa": (
         "You extract factual memories from benchmark context chunks for document question answering. "
         "Focus on document facts, entity attributes, definitions, and details that could support later QA.\n\n"
@@ -72,6 +78,13 @@ FACT_EXTRACTION_TEMPLATES = {
 }
 
 MEMORY_ANSWER_TEMPLATES = {
+    "db_bench": (
+        "Use the retrieved official previous-session history when it is relevant, "
+        "then follow the current DB-Bench chat exactly. Return exactly one valid next "
+        "DB-Bench action and no commentary. Do not repair, execute, or invent SQL results.\n\n"
+        "Retrieved previous-session history:\n{memories}\n\n"
+        "Current official DB-Bench chat:\n{question}"
+    ),
     "ruler_qa": (
         "Use the retrieved memories below to answer the question. Only give me the answer and do not output any other words.\n\n"
         "Retrieved memories:\n{memories}\n\n"
@@ -133,6 +146,20 @@ MEMORY_ANSWER_TEMPLATES = {
 
 # Base templates with placeholders for agent-specific variations
 BASE_TEMPLATES = {
+    "db_bench": {
+        "system": (
+            "Follow the official DB-Bench instructions in the current chat and output "
+            "exactly one valid next action."
+        ),
+        "memorize": "{context}",
+        "query": {
+            "long_context_agent": "{question}",
+            "rag_agent": "{question}",
+            "agentic_memory_agent": "{question}",
+            "memos_agent": "{question}",
+            "memagent": "{question}",
+        },
+    },
     "ruler_qa": {
         "system": SYSTEM_MESSAGE,
         "memorize": "Dialogue between User and Assistant {time_stamp}\n<User> The following context is the documents I have read: \n{context}\n <Assistant> I have learned the documents and I will answer the question you ask.",
@@ -278,6 +305,7 @@ AGENT_TYPE_MAPPING = [
 ]
 
 DATASET_MAPPING = {
+    ("db_bench",): "db_bench",
     ("ruler_", "qa"): "ruler_qa",
     ("longbench",): "longbench_mcq",
     ("membench_",): "membench_mcq",

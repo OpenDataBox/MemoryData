@@ -1,0 +1,28 @@
+# Shared dataset/task configuration for the official interactive DB-Bench.
+dataset: LifelongAgentBench
+sub_dataset: db_bench
+chunk_size: 4096
+context_max_length: 150000
+generation_max_length: 1024
+max_test_samples: 500
+seed: 42
+shots: 0
+tag: null
+
+evaluation:
+  max_round: 3
+  previous_sample_utilized_count: 64
+
+container:
+  mysql_image: mysql:8.0
+  bind_host: 127.0.0.1
+  mem_limit: 1g
+  nano_cpus: 2000000000
+
+upstream:
+  expected_commit: d6f19b42eb358d9150379f0c68c2985c5a867520
+
+paths:
+  data_file: ''
+  dataset_dir: datasets/LifelongAgentBench/datasets/db_bench
+  default_output_root: results/lifelongagentbench/db_bench

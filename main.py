@@ -3,9 +3,12 @@ import yaml
 import dotenv
 import time
 import json
+import subprocess
+import sys
 import traceback
 from argparse import ArgumentParser
 from collections.abc import Mapping
+from pathlib import Path
 from utils.initialization import (
     load_existing_results, 
     create_agent_and_fetch_data, 
@@ -72,6 +75,70 @@ def parse_command_line_arguments():
     parser.add_argument('--backfill_longmemeval_recall_debug', action='store_true', default=False,
                        help='Reuse saved state to rerun queries and backfill LongMemEval recall debug files without touching the main results JSON')
     return parser.parse_args()
+
+
+def _load_dataset_config_for_dispatch(dataset_config_path):
+    """Load only the dataset identity needed to select the execution pipeline."""
+    path = Path(dataset_config_path).expanduser()
+    with path.open("r", encoding="utf-8") as config_file:
+        dataset_config = yaml.safe_load(config_file)
+    if not isinstance(dataset_config, dict):
+        raise ValueError(f"Dataset config root must be a mapping: {path}")
+    return dataset_config
+
+
+def _is_db_bench_config(dataset_config):
+    dataset = str(dataset_config.get("dataset") or "").strip().lower()
+    sub_dataset = str(dataset_config.get("sub_dataset") or "").strip().lower()
+    return dataset == "lifelongagentbench" and sub_dataset == "db_bench"
+
+
+def _run_db_bench_via_isolated_runner(args):
+    """Delegate DB-Bench while keeping its official imports process-isolated."""
+    if args.force:
+        raise ValueError(
+            "--force is not supported for DB-Bench because its output directory contains "
+            "a manifest, ordered history, and method state. Use a new --artifact_root; "
+            "normal main.py DB-Bench runs resume only after strict validation."
+        )
+    if args.chunk_size_ablation:
+        raise ValueError(
+            "--chunk_size_ablation is not supported for DB-Bench; set chunk_size in "
+            "the DB-Bench dataset YAML so the effective configuration is fingerprinted."
+        )
+    if args.retry_failed_queries:
+        raise ValueError(
+            "--retry_failed_queries is not supported for DB-Bench. Its strict ordered "
+            "resume already retries the failed tail sample without rewriting later "
+            "lifelong history; rerun without this flag, or use a new --artifact_root "
+            "for a clean run."
+        )
+    if args.backfill_longmemeval_recall_debug:
+        raise ValueError(
+            "--backfill_longmemeval_recall_debug is only supported for LongMemEval."
+        )
+
+    command = [
+        sys.executable,
+        "-m",
+        "benchmark.lifelongagentbench.db_bench.run",
+        "--agent-config",
+        args.agent_config,
+        "--dataset-config",
+        args.dataset_config,
+        "--resume",
+    ]
+    if args.artifact_root:
+        command.extend(["--artifact-root", args.artifact_root])
+    if args.max_test_queries_ablation > 0:
+        command.extend(
+            ["--max-samples", str(args.max_test_queries_ablation)]
+        )
+
+    logger.info("Dispatching LifelongAgentBench DB-Bench through its isolated runner")
+    completed = subprocess.run(command, check=False)
+    if completed.returncode:
+        raise SystemExit(completed.returncode)
 
 
 def should_skip_context(force_rerun, context_index, completed_context_ids):
@@ -567,6 +634,11 @@ def main():
     """Main function to run the memory agent benchmark evaluation."""
     # Parse command line arguments and setup configurations
     args = parse_command_line_arguments()
+    dispatch_config = _load_dataset_config_for_dispatch(args.dataset_config)
+    if _is_db_bench_config(dispatch_config):
+        _run_db_bench_via_isolated_runner(args)
+        return
+
     agent_config, dataset_config, output_path = setup_configs_and_directories(args)
     
     # Create agent and fetch evaluation data
