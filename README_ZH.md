@@ -1,15 +1,15 @@
 <div align="center">
   <h1><img src="./Memory.png" alt="MemoryData logo" width="96" align="middle" />&nbsp;MemoryData</h1>
   <p><b>面向记忆增强 Agent 的统一基准测试套件</b></p>
-  <p><i>"一套流水线。四大基准族。二十二种方法预设。一致的执行接口。"</i></p>
+  <p><i>"一套基准套件。五大基准族。二十二种方法预设。一致的执行接口。"</i></p>
 </div>
 
 <div align="center">
 
   [![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
   [![Methods](https://img.shields.io/badge/Methods-22%20Presets-7C3AED?style=flat-square)]()
-  [![Benchmarks](https://img.shields.io/badge/Benchmarks-4%20Families-F97316?style=flat-square)]()
-  [![Platform](https://img.shields.io/badge/Platform-Linux·macOS·Windows-00D4FF?style=flat-square)]()
+  [![Benchmarks](https://img.shields.io/badge/Benchmarks-5%20Families-F97316?style=flat-square)]()
+  [![Platform](https://img.shields.io/badge/Platform-Linux-00D4FF?style=flat-square&logo=linux&logoColor=white)]()
   [![Taxonomy](https://img.shields.io/badge/Taxonomy-Reference·Sequential·Topological·Hybrid-16A34A?style=flat-square)]()
 
 </div>
@@ -56,7 +56,7 @@
 
 记忆增强 Agent、结构化记忆架构以及基于检索的基线方法通常各自为战——每篇论文都自带自己的数据加载器、运行时适配器和指标评测工具。结果之间难以横向比较，要在两个方法之间复现同一个评测数值，往往意味着要把两个方法都重新实现一遍。
 
-**MemoryData 正是为填补这一空白而生。** 它是一个面向研究的基准测试套件，将四大基准族（MemoryAgentBench、LoCoMo、LongBench、MemBench）、二十二种方法预设以及共享的运行时统一到一个 `main.py` 启动器之下，使异构的记忆范式能够在一致的执行接口和稳定的产物布局下进行比较。
+**MemoryData 正是为填补这一空白而生。** 它是一个面向研究的基准测试套件，将五大基准族（MemoryAgentBench、LifelongAgentBench、LoCoMo、LongBench、MemBench）、二十二种方法预设以及共享的 Agent 运行时统一起来，使异构的记忆范式能够在一致的执行接口和稳定的产物布局下进行比较。所有 benchmark 都通过 `main.py` 启动。
 
 
 ## 📚 特性
@@ -67,7 +67,7 @@
 <td width="50%">
 
 **🚀 统一启动器**
-`main.py` 是基准执行、产物写入以及可选的运行后评测钩子的唯一入口。只需指定两个 YAML 文件，即可选择任意方法与任意基准。
+`main.py` 根据数据集 YAML 选择执行流水线，因此只需使用同一组配置文件即可切换方法和 benchmark。
 
 </td>
 <td width="50%">
@@ -80,8 +80,8 @@
 <tr>
 <td>
 
-**📊 4 大基准族**
-MemoryAgentBench、LoCoMo、LongBench 和 MemBench，各自提供完整版配置以及按类别/切片的细分配置，开箱即用。
+**📊 5 大基准族**
+MemoryAgentBench、LifelongAgentBench、LoCoMo、LongBench 和 MemBench。
 
 </td>
 <td>
@@ -100,8 +100,8 @@ MemoryAgentBench、LoCoMo、LongBench 和 MemBench，各自提供完整版配置
 </td>
 <td>
 
-**🖥 跨平台**
-为 Linux/macOS 与 Windows 分别提供依赖清单，BM25 和长上下文参考路径保留在 `utils/` 下。
+**🖥 Linux 环境**
+经过测试的 Linux 环境定义覆盖已支持的方法类别，BM25 和长上下文参考路径保留在 `utils/` 下。
 
 </td>
 </tr>
@@ -110,23 +110,59 @@ MemoryAgentBench、LoCoMo、LongBench 和 MemBench，各自提供完整版配置
 
 ## 🕹 快速开始
 
-**前置条件：** Python 3.11、一个 OpenAI 兼容的模型推理端点，以及放置在 `datasets/` 下的基准数据集。
+**前置条件：** Linux、Conda 和一个 OpenAI 兼容的模型推理端点。Conda 会自动安装经过测试的 Python 3.11 运行时。离线运行时可将基准数据集放在 `datasets/` 下；否则加载器会自动加载官方数据。
 
 ### 第一步：创建环境
 
+所有 benchmark runner 统一使用 Python 3.11。依赖冲突按最少的三个环境族
+隔离，而不是为每个方法单独创建环境：
+
+| 环境 | 方法 | 创建命令 |
+| --- | --- | --- |
+| `memorydata` | 除 MemOS 和 MemoRAG 外的所有公开预设 | `conda env create -f environment.yml` |
+| `memorydata-memos` | MemOS | `conda env create -f environment-memos.yml` |
+| `memorydata-memorag` | MemoRAG | `conda env create -f environment-memorag.yml` |
+
+默认环境和 MemoRAG 环境复用按 method 组织的 `requirements.txt`；MemOS 因
+上游依赖冲突使用独立环境。MemoRAG 需要 NVIDIA GPU 和驱动。
+
+请从仓库根目录创建所选方法对应的环境。默认环境的创建方式为：
+
 ```bash
-conda create -n memory-bench python=3.11
-conda activate memory-bench
+conda env create -f environment.yml
+conda activate memorydata
+python -m pip check
+# 预期输出：No broken requirements found.
+python -c "import torch, faiss; print(torch.__version__, faiss.__version__)"
+# 预期输出：2.13.0+cu129 1.12.0
 ```
 
-| 平台 | 命令 |
-| --- | --- |
-| Linux / macOS | `pip install -r requirements.txt` |
-| Windows | `pip install -r requirements-windows.txt` |
+MemOS 环境的创建方式为：
+
+```bash
+conda env create -f environment-memos.yml
+conda activate memorydata-memos
+python -m pip check
+# 预期输出：No broken requirements found.
+python -c "import torch, openai, transformers; print(torch.__version__, openai.__version__, transformers.__version__)"
+# 预期输出：2.13.0+cu129 1.109.1 4.57.6
+```
+
+MemoRAG 环境的创建方式为：
+
+```bash
+conda env create -f environment-memorag.yml
+conda activate memorydata-memorag
+CUDA_HOME="$CONDA_PREFIX" uv pip install --no-build-isolation-package minference minference==0.1.6.0
+python -m pip check
+# 预期输出：No broken requirements found.
+python -c "import torch, faiss, minference; print(torch.__version__, torch.cuda.is_available(), faiss.__version__, minference.__version__)"
+# 在受支持的 GPU 主机上预期输出：2.13.0+cu129 True 1.9.0 0.1.6.0
+```
 
 ### 第二步：配置模型端点与密钥
 
-大多数预设默认使用 OpenAI 兼容的推理端点。请修改 `config/` 下的 YAML 文件，使 `model`、`base_url`、`embedding_base_url` 及相关 provider 字段与你环境中可用的模型服务相匹配。
+大多数预设默认使用 OpenAI 兼容的推理端点。请修改 `config/` 下的 YAML 文件，使 `model`、`base_url`、`embedding_base_url` 及相关 provider 字段与你环境中可用的模型服务相匹配。端点可以来自本地、托管平台或云服务；vLLM 是可选的服务实现，并不是 MemoryData 的运行依赖。
 
 | 变量 | 使用方 | 说明 |
 | --- | --- | --- |
@@ -135,14 +171,15 @@ conda activate memory-bench
 
 ### 第三步：准备数据集
 
-本仓库**不**随附数据集。请按照加载器的预期将其放置在 `datasets/` 下。
+本仓库**不**随附数据集。每个加载器都会优先使用下表中的本地路径，并且只在该路径不存在时自动加载对应的官方数据；下载内容会在本地缓存供后续运行使用。如果本地路径已经存在但内容无效，则直接报错，不会静默切换数据源。
 
 | 基准 | 默认路径 | 格式 | 说明 |
 | --- | --- | --- | --- |
 | MemoryAgentBench | `datasets/MemoryAgentBench/eval_dataset_collection/` | HuggingFace `save_to_disk` 目录 | 本地副本缺失时回退到 `ai-hyz/MemoryAgentBench` |
-| LoCoMo | `datasets/LoCoMo/rq1_4cat_600_dist/locomo_4cat_600_dist.json` | JSON 文件 | 供完整版及按类别的 LoCoMo 预设使用 |
-| LongBench | `datasets/longBench_rep150_proportional/datasets` | HuggingFace `save_to_disk` 目录 | 对应按比例采样的子集 |
-| MemBench | `datasets/MemBench/MemData/FirstAgent/*.json` | JSON 文件 | `simple`、`noisy`、`knowledge_update`、`highlevel`、`RecMultiSession` |
+| LifelongAgentBench / DB-Bench | `datasets/LifelongAgentBench/datasets/db_bench/` | HuggingFace `save_to_disk` 目录或物化 JSON | 本地缺失时回退到 `csyq/LifelongAgentBench` 的 `db_bench` 切分；执行任务需要 Docker |
+| LoCoMo | `datasets/LoCoMo/locomo10.json` | JSON 文件 | 本地缺失时回退到 `snap-research/locomo` 官方仓库的 `locomo10.json` |
+| LongBench | `datasets/longBench/datasets` | HuggingFace `save_to_disk` 目录 | 本地缺失时回退到官方 `THUDM/LongBench-v2` train 切分 |
+| MemBench | `datasets/MemBench/MemData/FirstAgent/*.json` | JSON 文件 | 本地缺失时回退到 `import-myself/Membench` 中对应的官方切片：`simple`、`noisy`、`knowledge_update`、`highlevel` 或 `RecMultiSession` |
 
 参考目录结构：
 
@@ -150,11 +187,12 @@ conda activate memory-bench
 datasets/
 ├── MemoryAgentBench/
 │   └── eval_dataset_collection/          # HuggingFace save_to_disk 目录
+├── LifelongAgentBench/
+│   └── datasets/db_bench/                 # 本地 DB-Bench 数据集
 ├── LoCoMo/
-│   └── rq1_4cat_600_dist/
-│       └── locomo_4cat_600_dist.json
-├── longBench_rep150_proportional/
-│   └── datasets/                         # HuggingFace save_to_disk 目录
+│   └── locomo10.json
+├── longBench/
+│   └── datasets/                          # HuggingFace save_to_disk 目录
 └── MemBench/
     └── MemData/FirstAgent/               # simple / noisy / knowledge_update / highlevel / RecMultiSession
 ```
@@ -173,9 +211,10 @@ python main.py --agent_config <agent_yaml> --dataset_config <dataset_yaml>
 | --- | --- | --- | --- |
 | MemoryAgentBench 默认运行 | `config/reference_long_context_agent.yaml` | `benchmark/memoryagentbench/Accurate_Retrieval/config/EventQA/Eventqa_full.yaml` | - |
 | 小规模冒烟测试 | `config/reference_long_context_agent.yaml` | `benchmark/memoryagentbench/Accurate_Retrieval/config/EventQA/Eventqa_full.yaml` | `--max_test_queries_ablation 1` |
-| LoCoMo 评测 | `config/hybrid_simplemem.yaml` | `benchmark/locomo/config/Locomo_qa_4cat_600_dist.yaml` | - |
-| LongBench 评测 | `config/reference_embedding_rag.yaml` | `benchmark/longbench/config/LongBench_rep150_proportional.yaml` | - |
+| LoCoMo 评测 | `config/hybrid_simplemem.yaml` | `benchmark/locomo/config/Locomo_qa.yaml` | - |
+| LongBench 评测 | `config/reference_embedding_rag.yaml` | `benchmark/longbench/config/LongBench_v2.yaml` | - |
 | MemBench 评测 | `config/sequential_mem0.yaml` | `benchmark/membench/config/MemBench_simple.yaml` | - |
+| DB-Bench 评测 | `config/reference_simple_rag_bm25.yaml` | `benchmark/lifelongagentbench/db_bench/config/DBBench.yaml` | 冒烟测试可使用 `--max_test_queries_ablation 1` |
 
 示例：
 
@@ -185,7 +224,6 @@ python main.py \
   --dataset_config benchmark/memoryagentbench/Accurate_Retrieval/config/EventQA/Eventqa_full.yaml
 ```
 
-
 ## 🗂 仓库结构
 
 ```text
@@ -194,19 +232,25 @@ project-root/
 ├── config/                        # 扁平化预设：参考、序列、拓扑、混合
 ├── benchmark/
 │   ├── memoryagentbench/          # MemoryAgentBench 加载器与基准配置
+│   ├── lifelongagentbench/        # LifelongAgentBench 加载器、配置与 runner
 │   ├── locomo/                    # LoCoMo 配置与 JSON 加载器
-│   ├── longbench/                 # LongBench 按比例采样子集支持
+│   ├── longbench/                 # LongBench v2 配置与加载器
 │   └── membench/                  # MemBench 各切片配置与加载器
 ├── evaluation/
-│   └── longmemeval/               # 保留的 LongMemEval 外挂评测辅助代码
+│   ├── eval_other_utils.py         # 共享的基准指标计算与后处理工具
+│   ├── result_aggregation.py       # LoCoMo 与 MemBench 结果聚合工具
+│   ├── lifelongagentbench/         # DB-Bench 汇总与结果验证
+│   └── longmemeval/                # 保留的 LongMemEval 外挂评测辅助代码
 ├── methods/                        # 按论文分类组织的方法运行时
 │   ├── embedding_rag/              # 稠密检索参考基线
 │   ├── memagent/  mem0/  memochat/ # 序列上下文架构
 │   ├── cognee/  graph_rag/  hipporag/  memtree/  raptor/  zep/  zep_local/ # 结构拓扑架构
 │   └── a_mem/  everos/  letta/  lightmem/  memorag/  memoryos/  self_rag/  simplemem/  MemOS/ # 多范式混合架构
 ├── utils/                          # 共享运行时工具，包括长上下文与 BM25 参考路径
-├── requirements.txt               # Linux/macOS 依赖清单
-└── requirements-windows.txt       # Windows 依赖清单
+├── requirements.txt               # 按方法组织的默认依赖清单
+├── environment.yml                # 可复现的默认 Linux/CUDA 环境
+├── environment-memos.yml          # MemOS 兼容环境
+└── environment-memorag.yml        # MemoRAG GPU ABI 环境
 ```
 
 
@@ -247,9 +291,10 @@ project-root/
 | MemoryAgentBench / 精确检索 | `benchmark/memoryagentbench/Accurate_Retrieval/config/EventQA/Eventqa_full.yaml`<br>`benchmark/memoryagentbench/Accurate_Retrieval/config/LongMemEval/Longmemeval_s.yaml` | 在精选的 MemoryAgentBench 切分下进行问答与长时记忆检索 | 位于 `datasets/MemoryAgentBench/eval_dataset_collection/` 的 HuggingFace `save_to_disk` 副本，或回退到 `ai-hyz/MemoryAgentBench` |
 | MemoryAgentBench / 冲突消解 | `benchmark/memoryagentbench/Conflict_Resolution/config/Factconsolidation_mh_6k.yaml` | 在长交互历史中消解相互冲突的事实 | 与上文相同的 MemoryAgentBench 加载路径 |
 | MemoryAgentBench / 测试时学习 | `benchmark/memoryagentbench/Test_Time_Learning/config/ICL/ICL_banking77.yaml` | 上下文内适配与标签空间记忆 | 与上文相同的 MemoryAgentBench 加载路径 |
-| LoCoMo | `benchmark/locomo/config/Locomo_qa_4cat_600_dist.yaml`<br>`benchmark/locomo/config/Locomo_qa_4cat_600_dist_cat1_multi_hop.yaml`<br>`benchmark/locomo/config/Locomo_qa_4cat_600_dist_cat2_temporal.yaml`<br>`benchmark/locomo/config/Locomo_qa_4cat_600_dist_cat3_open_domain.yaml`<br>`benchmark/locomo/config/Locomo_qa_4cat_600_dist_cat4_single_hop.yaml` | 在长对话上进行对话式问答，提供完整版与按类别的子集 | JSON 文件，通常为 `datasets/LoCoMo/rq1_4cat_600_dist/locomo_4cat_600_dist.json` |
-| LongBench | `benchmark/longbench/config/LongBench_rep150_proportional.yaml` | 在当前预设所使用的按比例采样子集上进行长上下文多选题推理 | HuggingFace `save_to_disk` 目录，通常为 `datasets/longBench_rep150_proportional/datasets` |
-| MemBench | `benchmark/membench/config/MemBench_simple.yaml`<br>`benchmark/membench/config/MemBench_noisy.yaml`<br>`benchmark/membench/config/MemBench_knowledge_update.yaml`<br>`benchmark/membench/config/MemBench_highlevel.yaml`<br>`benchmark/membench/config/MemBench_RecMultiSession.yaml` | 记忆压力测试，覆盖简单回忆、噪声、知识更新、高层次推理以及多会话推荐 | 位于 `datasets/MemBench/MemData/FirstAgent/` 下的各切片 JSON 文件 |
+| LifelongAgentBench / DB-Bench | `benchmark/lifelongagentbench/db_bench/config/DBBench.yaml` | 基于官方 MySQL 任务状态验证和“正确且完整”历史队列的多轮 SQL 操作 | 本地 save-to-disk 数据或官方 HuggingFace 切分、内置的固定源码快照，以及带 Docker 的 Linux 主机 |
+| LoCoMo | `benchmark/locomo/config/Locomo_qa.yaml`<br>`benchmark/locomo/config/Locomo_qa_cat1_multi_hop.yaml`<br>`benchmark/locomo/config/Locomo_qa_cat2_temporal.yaml`<br>`benchmark/locomo/config/Locomo_qa_cat3_open_domain.yaml`<br>`benchmark/locomo/config/Locomo_qa_cat4_single_hop.yaml` | 在长对话上进行对话式问答，提供完整数据与按类别的视图 | 本地 `datasets/LoCoMo/locomo10.json` 或官方 JSON |
+| LongBench | `benchmark/longbench/config/LongBench_v2.yaml` | 在官方 LongBench v2 数据集上进行长上下文多选题推理 | 本地 HuggingFace `save_to_disk` 目录或官方 HuggingFace train 切分 |
+| MemBench | `benchmark/membench/config/MemBench_simple.yaml`<br>`benchmark/membench/config/MemBench_noisy.yaml`<br>`benchmark/membench/config/MemBench_knowledge_update.yaml`<br>`benchmark/membench/config/MemBench_highlevel.yaml`<br>`benchmark/membench/config/MemBench_RecMultiSession.yaml` | 记忆压力测试，覆盖简单回忆、噪声、知识更新、高层次推理以及多会话推荐 | 本地切片 JSON 文件或官方仓库中对应的文件 |
 
 
 ## ⚙️ 配置约定
@@ -270,6 +315,7 @@ project-root/
 | --- | --- | --- |
 | 结果 JSON | `results/outputs/<model>/<dataset>/<name_tag>_results.json` | 主要评测输出，包含指标、查询级记录以及汇总字段 |
 | Agent 状态 | `results/agents/` | 持久化的 Agent 记忆、检索缓存与方法特定的状态 |
+| DB-Bench 运行目录 | `results/lifelongagentbench/db_bench/<agent>/` | 有序预测、运行清单、汇总、日志和方法状态 |
 | 产物根目录覆盖 | `--artifact_root /path/to/artifacts` | 重设外层产物根目录，但内部布局保持不变 |
 
 产物布局：
@@ -282,6 +328,7 @@ results/
 │           └── <name_tag>_results.json          # 包含指标与记录的主结果文件
 ├── agents/                                      # 持久化的 Agent 状态与方法侧缓存
 │   └── <model_or_method>/                       # 运行时专属的存储命名空间
+├── lifelongagentbench/db_bench/<agent>/         # DB-Bench 清单、JSONL 记录、汇总和状态
 └── logs/                                        # 由本次运行开启的可选执行日志
 ```
 
@@ -302,13 +349,13 @@ python main.py \
 <details>
 <summary><b>数据集是否随仓库一起提供？</b></summary>
 <br/>
-不提供。本仓库不分发数据集。请按照<a href="#-快速开始">快速开始</a>一节中的路径将其放置在 <code>datasets/</code> 下。当本地缺失时，MemoryAgentBench 还会回退到 <code>ai-hyz/MemoryAgentBench</code> 这个 HuggingFace 镜像。
+不提供。本仓库不分发数据集。加载器优先使用<a href="#-快速开始">快速开始</a>一节中的本地路径，并在路径缺失时自动加载对应的官方数据。离线运行或需要重复使用时，可将本地副本放在 <code>datasets/</code> 下。
 </details>
 
 <details>
 <summary><b>不同运行之间是否需要重新构建或重新安装？</b></summary>
 <br/>
-不需要。MemoryData 是一个通过 <code>python main.py</code> 启动的纯 Python 流水线。切换方法或基准，只需将 <code>--agent_config</code> 和 <code>--dataset_config</code> 指向不同的 YAML 文件即可。
+不需要重新构建。同一环境族中的运行只需切换 <code>--agent_config</code> 和 <code>--dataset_config</code> YAML。MemOS 使用 <code>memorydata-memos</code>，MemoRAG 使用 <code>memorydata-memorag</code>，其他公开预设使用 <code>memorydata</code>。
 </details>
 
 <details>
@@ -320,7 +367,7 @@ python main.py \
 <details>
 <summary><b>如何强制进行一次干净的重新运行？</b></summary>
 <br/>
-传入 <code>--force</code> 可在运行前删除已保存的结果、重建本地 agent 状态并重置受支持的外部持久化。若想在恢复运行时重试之前失败的查询而不是跳过它们，可使用 <code>--retry_failed_queries</code>。
+传入 <code>--force</code> 可在运行前删除已保存的结果、重建本地 agent 状态并重置受支持的外部持久化。对于批处理 benchmark，若想在恢复运行时重试之前失败的查询而不是跳过它们，可使用 <code>--retry_failed_queries</code>。DB-Bench 使用严格的顺序恢复并拒绝这两个参数；不带这两个参数重新运行即可重试末尾失败的样本，若要全新运行则使用新的 <code>--artifact_root</code>。
 </details>
 
 
