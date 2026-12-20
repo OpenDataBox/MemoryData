@@ -7,10 +7,11 @@ seed: 42
 context_max_length: 2000000
 sub_dataset: longbench_v2
 generation_max_length: 32
-test_files: datasets/longBench/datasets
+# For the full train split, use datasets/longBench/datasets.
+test_files: datasets/longBench/longbench_v2_150
 demo_files: ''
 use_chat_template: true
-max_test_samples: 503
+max_test_samples: 503  # Upper bound for the full split. The packaged split has 150 rows.
 shots: 0
 tag: null
 

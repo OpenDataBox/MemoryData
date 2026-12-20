@@ -7,7 +7,7 @@ from utils.locomo_utils import build_locomo_storage_text, dedupe_preserve_order
 
 
 OFFICIAL_LOCOMO_URL = (
-    "https://raw.githubusercontent.com/snap-research/locomo/main/data/locomo10.json"
+    "https://raw.githubusercontent.com/snap-research/locomo/cbfbc1dba6bc53d00625212a0f22d55ffee7c1fc/data/locomo10.json"
 )
 
 
@@ -46,10 +46,16 @@ def _resolve_locomo_dataset_path(dataset_config):
         return Path(test_file)
 
     repo_root = Path(__file__).resolve().parents[2]
-    return repo_root / "datasets" / "LoCoMo" / "locomo10.json"
+    return repo_root / "datasets" / "LoCoMo" / "locomo_600.json"
 
 
 def _load_locomo_samples(dataset_path):
+    dataset_path = Path(dataset_path)
+    if dataset_path.name == "locomo_600.json" and not dataset_path.exists():
+        raise FileNotFoundError(
+            f"Missing LoCoMo 600 at {dataset_path}. Extract MemoryData-Evaluation.zip first."
+        )
+
     return load_json_from_local_or_url(
         dataset_path,
         OFFICIAL_LOCOMO_URL,

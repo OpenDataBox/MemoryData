@@ -76,7 +76,13 @@ def normalize_config_values(raw_value):
 
 def get_dataset_variant_components(dataset_config):
     """Return stable dataset-variant suffixes to prevent path collisions."""
-    if str(dataset_config.get("dataset", "")).lower() != "locomo":
+    dataset = str(dataset_config.get("dataset", "")).lower()
+    if dataset == "longbench":
+        path = str(dataset_config.get("test_files") or "").strip()
+        if not path or os.path.basename(os.path.normpath(path)) == "longbench_v2_150":
+            return ["longbench_v2_150"]
+        return []
+    if dataset != "locomo":
         return []
 
     components = []
@@ -92,11 +98,10 @@ def get_dataset_variant_components(dataset_config):
         normalized = "-".join(sorted(get_locomo_category_slug(value) for value in exclude_values))
         components.append(f"exclude_{normalized}")
 
-    test_file = str(dataset_config.get("test_files") or "").strip()
-    if test_file:
-        split_stem = os.path.splitext(os.path.basename(test_file))[0].strip()
-        if split_stem and split_stem != "locomo10":
-            components.append(f"split_{split_stem}")
+    test_file = str(dataset_config.get("test_files") or "").strip() or "locomo_600.json"
+    split_stem = os.path.splitext(os.path.basename(test_file))[0].strip()
+    if split_stem and split_stem != "locomo10":
+        components.append(f"split_{split_stem}")
 
     return components
 
@@ -193,7 +198,7 @@ def build_memorag_cache_dir(agent_config, dataset_config, chunk_size, context_id
         "outputs",
         "rag_retrieved",
         "MemoRAG",
-        dataset_config["sub_dataset"],
+        dataset_config["sub_dataset"] + get_dataset_variant_suffix(dataset_config),
         f"chunksize_{chunk_size}",
         token_tag,
         f"context_id_{context_id}",

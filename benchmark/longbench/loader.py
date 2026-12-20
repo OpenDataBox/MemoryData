@@ -25,11 +25,16 @@ def _resolve_longbench_dataset_path(dataset_config):
         return Path(test_file)
 
     repo_root = Path(__file__).resolve().parents[2]
-    return repo_root / "datasets" / "longBench" / "datasets"
+    return repo_root / "datasets" / "longBench" / "longbench_v2_150"
 
 
 def _load_longbench_rows(dataset_path: Path, split_name: str):
     dataset_path = Path(dataset_path)
+    if dataset_path.name == "longbench_v2_150" and not dataset_path.exists():
+        raise FileNotFoundError(
+            f"Missing LongBench-v2 150 at {dataset_path}. "
+            "Extract MemoryData-Evaluation.zip at the repository root."
+        )
 
     if dataset_path.is_dir():
         loaded_dataset = load_from_disk(str(dataset_path))

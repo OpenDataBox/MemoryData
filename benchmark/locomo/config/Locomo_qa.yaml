@@ -8,7 +8,11 @@ seed: 42
 context_max_length: 150000
 sub_dataset: locomo_qa
 generation_max_length: 64
-test_files: datasets/LoCoMo/locomo10.json
+# For all original questions, use datasets/LoCoMo/locomo10.json.
+test_files: datasets/LoCoMo/locomo_600.json
+# 1 multi-hop, 2 temporal, 3 open-domain, 4 single-hop, 5 adversarial.
+# null keeps all questions in the chosen file. Use e.g. [2] for temporal.
+locomo_categories: null
 demo_files: ''
 use_chat_template: true
 max_test_samples: 10

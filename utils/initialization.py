@@ -15,13 +15,13 @@ from utils.provider_utils import (
     resolve_base_url as _resolve_base_url,
     resolve_env_value as _resolve_env_value,
 )
-from utils.locomo_utils import get_locomo_category_slug
 from utils.artifact_paths import (
     build_memorag_cache_dir,
     generate_default_agent_path as _generate_default_agent_path_with_root,
     generate_memory_agent_base_path as _generate_memory_agent_base_path_with_root,
     generate_rag_agent_path as _generate_rag_agent_path_with_root,
     generate_agent_save_folder_path,
+    get_dataset_variant_components,
     rebase_legacy_artifact_path,
     resolve_artifact_root,
 )
@@ -623,50 +623,6 @@ def _create_output_path(agent_config, dataset_config):
     return os.path.join(output_directory, f"{name_tag}_results.json")
 
 
-def _normalize_config_values(raw_value):
-    """Normalize a scalar/list config value into a list of non-empty strings."""
-    if raw_value in (None, ""):
-        return []
-    if isinstance(raw_value, (list, tuple, set)):
-        values = raw_value
-    else:
-        values = str(raw_value).split(",")
-    return [str(value).strip() for value in values if str(value).strip()]
-
-
-def _get_dataset_variant_components(dataset_config):
-    """Return stable dataset-variant suffixes to prevent path collisions."""
-    if str(dataset_config.get("dataset", "")).lower() != "locomo":
-        return []
-
-    components = []
-    include_values = _normalize_config_values(dataset_config.get("locomo_categories"))
-    exclude_values = _normalize_config_values(dataset_config.get("locomo_exclude_categories"))
-
-    if include_values:
-        normalized = "-".join(sorted(get_locomo_category_slug(value) for value in include_values))
-        prefix = "category" if "-" not in normalized else "categories"
-        components.append(f"{prefix}_{normalized}")
-
-    if exclude_values:
-        normalized = "-".join(sorted(get_locomo_category_slug(value) for value in exclude_values))
-        components.append(f"exclude_{normalized}")
-
-    test_file = str(dataset_config.get("test_files") or "").strip()
-    if test_file:
-        split_stem = os.path.splitext(os.path.basename(test_file))[0].strip()
-        if split_stem and split_stem != "locomo10":
-            components.append(f"split_{split_stem}")
-
-    return components
-
-
-def _get_dataset_variant_suffix(dataset_config):
-    """Return a filesystem-friendly dataset variant suffix for state paths."""
-    components = _get_dataset_variant_components(dataset_config)
-    return f"_{'_'.join(components)}" if components else ""
-
-
 def _resolve_agent_chunk_component(agent_config, dataset_config):
     """Resolve the chunk size that determines memorized state layout."""
     value = agent_config.get("agent_chunk_size", dataset_config.get("chunk_size", "unknown"))
@@ -707,7 +663,7 @@ def _generate_output_name_tag(agent_config, dataset_config):
         f"shots{safe_get(dataset_config, 'shots')}",
         f"max_samples{safe_get(dataset_config, 'max_test_samples')}"
     ]
-    base_components.extend(_get_dataset_variant_components(dataset_config))
+    base_components.extend(get_dataset_variant_components(dataset_config))
     
     # Agent-specific components
     agent_name = safe_get(agent_config, 'agent_name')
