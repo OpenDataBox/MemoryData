@@ -1,63 +1,38 @@
 # LifelongAgentBench DB-Bench
 
-This integration runs the pinned official interactive DB-Bench task through
-MemoryData's shared `AgentWrapper`. It does not contain method-specific
-drivers: the selected memory system comes entirely from `--agent-config`.
+DB-Bench evaluates how an agent uses experience from earlier database tasks to solve later ones. The agent interacts with MySQL over multiple rounds, using the result of each action to decide what to do next. The primary metric is task success, determined by the official environment. Strict SQL exact match is a separate diagnostic.
 
-The upstream action parser, MySQL observations, multi-round session lifecycle,
-SELECT validator, DML table-state MD5 check, and correct-completed FIFO
-previous-sample callback remain authoritative. Previous sessions selected by
-the official callback are memorized once for the current sample; the fixed task
-instructions and full current action/observation trajectory remain the live
-query on every round. Agent output is passed to the official parser unchanged.
+MemoryData uses the same `AgentWrapper` for every method. Choose the memory system with `--agent_config` when calling `main.py` or `--agent-config` when calling the DB-Bench runner directly.
 
-Use Python 3.11 or newer on Linux with a local Docker daemon.
-MemoryData bundles the unmodified official `src/`
-snapshot at commit `d6f19b42eb358d9150379f0c68c2985c5a867520` under
-`benchmark/lifelongagentbench/source/`; no external checkout or source-path
-environment variable is required. DB-Bench's Python dependencies are part of
-the normal MemoryData environment:
+## Data and task protocol
+
+The [reference data snapshot](https://huggingface.co/datasets/csyq/LifelongAgentBench/tree/75054b60177d4dcddb93b984413ff799b0a1fdbc/db_bench)
+contains 500 train tasks in sample order (0–499). Extracting `MemoryData-Evaluation.zip` places these tasks at the default path. The [dataset guide](../../README.md#db-bench) also provides the pinned upstream download. The task code has its own revision below.
+
+The official callback selects correctly completed sessions from earlier tasks in FIFO order. MemoryData writes the selected history to memory once per task. On every round, the agent receives the fixed task instructions and the current sequence of actions and observations. Its response goes unchanged to the official action parser.
+
+The official task manages the MySQL session, checks query results for SELECT statements and compares MD5 hashes of the resulting table state for data modifications.
+
+To use local data, set `paths.data_file` to an official JSON mapping or `paths.dataset_dir` to a Hugging Face `save_to_disk` directory. If both are set, `paths.data_file` takes precedence. If the selected path is missing, the runner loads the official `db_bench` split from `csyq/LifelongAgentBench`. An invalid local copy raises an error. All three sources use the same normalization and evaluation protocol.
+
+## Environment and setup
+
+Use Linux with Python 3.11 or newer and a local Docker daemon. Follow the [environment setup](../../../README.md#step-1-create-the-environment) for your chosen method. The default MemoryData environment includes the DB-Bench dependencies. If you are setting up the default dependencies manually, run the following command from the repository root.
 
 ```bash
 pip install -r requirements.txt
 ```
 
-When the selected method is MemOS, create and activate its compatible
-environment with `conda env create -f environment-memos.yml` instead.
-
-The bundled snapshot is verified against `UPSTREAM_COMMIT` and the complete
-`SOURCE_MANIFEST.sha256` before every run.
-
-Git checkouts record the exact MemoryData commit in each run manifest. Source
-archives without `.git` metadata are also supported: they record
-`memorydata_commit: source_archive` and compute the integration fingerprint
-directly from the bounded runtime source roots. The upstream snapshot commit and
-full source hash remain identical in both modes.
+For MemOS, create the dedicated environment with `conda env create -f environment-memos.yml` and activate it with `conda activate memorydata-memos`. For MemoRAG, follow the GPU setup in the same guide.
 
 Update the selected MemoryData agent YAML so its model names, endpoint URLs,
 tokenizer paths, and API-key environment variables match your environment.
 
-Run DB-Bench through the same public entry point as the other benchmarks:
+The wrapper binds the MySQL container to a random host port on `127.0.0.1`, disables privileged mode and applies the configured CPU and memory limits. The task retains the upstream database root account inside the container. Use a trusted local Docker daemon.
 
-```bash
-python main.py \
-  --agent_config config/reference_simple_rag_bm25.yaml \
-  --dataset_config benchmark/lifelongagentbench/db_bench/config/DBBench.yaml \
-  --max_test_queries_ablation 1 \
-  --artifact_root /path/to/new/artifact-root
-```
+### Check the environment
 
-`main.py` identifies DB-Bench from the dataset YAML and delegates it to an
-isolated process so the pinned upstream `src` package cannot conflict with
-vendored method packages. It strictly resumes an existing matching run;
-`--force`, `--retry_failed_queries`, and `--chunk_size_ablation` are
-intentionally rejected for DB-Bench. Strict ordered resume already retries its
-failed tail sample without rewriting any later lifelong history. Choose a new
-`--artifact_root` for a clean run, and set `chunk_size` in the dataset YAML
-when that controlled setting must change.
-
-For a dependency/data/Docker preflight, use the lower-level runner with a new
-output directory:
+Use `--preflight-only` with a fresh output directory to check dependencies, data and Docker without starting an agent or a MySQL container.
 
 ```bash
 python -m benchmark.lifelongagentbench.db_bench.run \
@@ -68,25 +43,27 @@ python -m benchmark.lifelongagentbench.db_bench.run \
   --preflight-only
 ```
 
-Any normal MemoryData agent config can be substituted. Formal runs always
-select a contiguous prefix beginning with sample 0. The lower-level runner's
-`--resume` is accepted only when the dataset, selected indices, upstream
-commit, integration files, configs, and existing result prefix match exactly.
-For development comparisons only, the lower-level runner still accepts a clean
-checkout at the pinned commit through `--lifelong-agent-bench-root` or
-`LIFELONG_AGENT_BENCH_ROOT`; this explicit override is not needed for normal
-runs.
+## Run and resume an evaluation
 
-The runner prefers `paths.data_file` when set, then `paths.dataset_dir`. If the
-selected local path is absent, it loads the official `db_bench` split from
-`csyq/LifelongAgentBench`; an existing but invalid local copy fails instead of
-silently changing sources. For offline use, materialize the dataset as the
-official JSON mapping and set `paths.data_file`, or keep its HuggingFace
-`save_to_disk` form at `paths.dataset_dir`. The interactive task consumes the
-same normalized entries in every case, so this choice does not change task or
-evaluation semantics.
+The following example runs the first task with BM25 RAG. To evaluate all 500 tasks with the default dataset configuration, omit `--max_test_queries_ablation 1` and choose a new `--artifact_root`. The runner checks the selected task range and will reject a full run in the one-task output directory.
 
-Recompute a completed summary independently:
+```bash
+python main.py \
+  --agent_config config/reference_simple_rag_bm25.yaml \
+  --dataset_config benchmark/lifelongagentbench/db_bench/config/DBBench.yaml \
+  --max_test_queries_ablation 1 \
+  --artifact_root /path/to/new/artifact-root
+```
+
+`main.py` identifies DB-Bench from the dataset YAML and launches the runner in a separate process to isolate the pinned upstream `src` package from method dependencies. Each run starts at sample 0 and processes a contiguous sequence of tasks. Use a new or empty directory for a new run so its history, method state and results stay together.
+
+To resume an interrupted run, repeat the original `main.py` command. It passes `--resume` to the runner, which checks that the dataset, selected indices, upstream commit, integration files, configs and existing result prefix match. If the last task failed, the runner retries it before moving on.
+
+DB-Bench rejects `--force`, `--retry_failed_queries` and `--chunk_size_ablation`. To change the chunk size, set `chunk_size` in the dataset YAML and start a new run under a fresh `--artifact_root`.
+
+## Verify results
+
+To recompute a completed summary, pass the run directory containing `run_manifest.json` to the verifier.
 
 ```bash
 python -m evaluation.lifelongagentbench.verify_db_bench \
@@ -98,12 +75,10 @@ diagnostic for SELECT answers or DML table-state MD5 values already observed by
 an external execution pipeline. It does not execute predicted DML SQL and must
 not be used as a substitute for the official interactive task-success metric.
 
-Every new run requires a new or empty output directory. Method state is isolated
-under that run directory, so existing benchmark results are never adopted or
-overwritten accidentally. Primary accuracy is official environment-backed task
-success; strict SQL exact match is diagnostic only.
+## Task code and version checks
 
-The MySQL task keeps the official container database-root semantics. The local
-wrapper binds its random host port to `127.0.0.1`, disables privileged mode, and
-applies the configured CPU and memory limits. Do not use an untrusted shared
-Docker daemon.
+MemoryData bundles the unmodified upstream `src/` snapshot at commit `d6f19b42eb358d9150379f0c68c2985c5a867520` under `benchmark/lifelongagentbench/source/`. Normal runs need no external checkout or source-path environment variable. Before each run, the integration checks the snapshot against `UPSTREAM_COMMIT` and the complete `SOURCE_MANIFEST.sha256`.
+
+For Git checkouts, the run manifest records the MemoryData commit. For source archives without `.git` metadata, it records `memorydata_commit: source_archive` and computes the integration fingerprint from the relevant runtime source files. The upstream snapshot commit and full source hash remain the same in both cases.
+
+For development comparisons, you can point the lower-level runner to a clean checkout at the pinned commit using `--lifelong-agent-bench-root` or `LIFELONG_AGENT_BENCH_ROOT`.
