@@ -262,6 +262,23 @@ M4 tests whether an agent retains updated facts as new sessions arrive. Of the 4
 
 Process `haystack_sessions` in chronological order with their dates and session IDs. At each checkpoint, ingest the session at `end_session_index` before asking the question, then continue with the next session. The first checkpoint follows the final revision immediately. Repeat the same question after each of the next four sessions to track whether the answer stays current.
 
+**Optional retry check.** Can a correct answer hide a duplicate write? Run this offline [synthetic example](microbenchmarks/revision_retry.py) from the repository root with Python 3.10+ and the standard library.
+
+```bash
+python -m benchmark.microbenchmarks.revision_retry
+```
+
+The [fixture](microbenchmarks/fixtures/revision_tracking.jsonl) moves a meeting from Friday to Monday in session 6. The script prints one JSON record per case and checks the five M4 reads, write attempts and stored session IDs.
+
+| Case | Attempts | Rows stored | Copies of session 6 | Monday reads |
+| --- | ---: | ---: | ---: | ---: |
+| No failure | 10 | 10 | 1 | 5/5 |
+| Timeout before writing session 6, then retry | 11 | 10 | 1 | 5/5 |
+| Lost acknowledgement after writing, then append again | 11 | 11 | 2 | 5/5 |
+| Same lost acknowledgement, deduplicate by session ID | 11 | 10 | 1 | 5/5 |
+
+Sessions 3 and 8 have identical text and must both survive. A session ID works here because each session has one write. For multiple writes per session, use a stable ID per operation. The example uses the workload loader and simulates storage, retry and recall. It runs separately from the 33 histories and does not change benchmark scores.
+
 <a name="experiment-index"></a>
 
 ## 4. Experiment index
