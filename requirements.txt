@@ -153,6 +153,10 @@ ollama>=0.5.0,<0.5.1
 # The MemoryData adapter uses Shared Runtime's HTTP client. The independent
 # EverOS service keeps its own dependencies in methods/everos/source/pyproject.toml.
 
+# ClickHouse Loom
+# Config: config/hybrid_clickhouse_loom.yaml
+# Optional SDK: python -m pip install -r methods/clickhouse_loom/requirements.txt
+
 # Letta
 # Config: config/hybrid_letta.yaml
 letta-client==1.10.2

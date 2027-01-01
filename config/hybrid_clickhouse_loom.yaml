@@ -1,0 +1,22 @@
+agent_name: Agentic_memory_clickhouse_loom
+model: gpt-4o-mini
+provider: openai_compatible
+api_key_env: OPENAI_API_KEY
+base_url: https://openrouter.ai/api/v1
+temperature: 0.0
+input_length_limit: 110000
+buffer_length: 1000
+output_dir: ./results/outputs/gpt-4o-mini-clickhouse-loom
+agent_chunk_size: 4096
+retrieve_num: 10
+tokenizer_model: gpt-4o-mini
+
+# ClickHouse Loom server (Lite package or Docker)
+clickhouse_loom_transport: sdk  # sdk or http
+clickhouse_loom_base_url: http://127.0.0.1:7777
+clickhouse_loom_api_key_env: LOOM_API_KEY
+clickhouse_loom_org: dev
+clickhouse_loom_namespace_prefix: memorydata
+clickhouse_loom_search_mode: rrf
+clickhouse_loom_body_budget_tokens: 10000
+clickhouse_loom_timeout_seconds: 120
