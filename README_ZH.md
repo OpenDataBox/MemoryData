@@ -7,7 +7,7 @@
 <div align="center">
 
   [![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-  ![Methods](https://img.shields.io/badge/Methods-22%20Presets-7C3AED?style=flat-square)
+  ![Methods](https://img.shields.io/badge/Methods-23%20Presets-7C3AED?style=flat-square)
   ![Workloads](https://img.shields.io/badge/Benchmark-5%20Workloads-F97316?style=flat-square)
   ![Platform](https://img.shields.io/badge/Platform-Linux-00D4FF?style=flat-square&logo=linux&logoColor=white)
   ![Taxonomy](https://img.shields.io/badge/Taxonomy-Reference·Sequential·Topological·Hybrid-16A34A?style=flat-square)
@@ -56,7 +56,7 @@
 
 **MemoryData 是面向大语言模型智能体的开源记忆系统评测套件。** 它帮助研究者和开发者比较不同记忆架构在长对话问答、跨会话推理和多轮数据库操作等任务上的表现，并分析任务效果与记忆读写开销之间的权衡。
 
-在**端到端评测**中，MemoryData 通过统一的运行接口支持[五项工作负载](#-基准测试概览)和 [22 种方法预设](#-方法概览)。例如，由于记忆方法与评测任务分别配置，研究者可以在 LoCoMo 上切换 Long Context、Embedding RAG 和 GraphRAG 等方法，使用相同的对话、问题和评分规则比较它们的表现。
+在**端到端评测**中，MemoryData 通过统一的运行接口支持[五项工作负载](#-基准测试概览)和 [23 种方法预设](#-方法概览)。例如，由于记忆方法与评测任务分别配置，研究者可以在 LoCoMo 上切换 Long Context、Embedding RAG 和 GraphRAG 等方法，使用相同的对话、问题和评分规则比较它们的表现。
 
 在**模块级分析**中，MemoryData 从数据管理的角度设计了[四项微基准](benchmark/README.md#microbenchmarks)，分别对应记忆系统的四个模块。在相同的对话历史增长过程中，（1）表示与存储评测考查早期证据的保留效果与存储开销，（2）信息提取评测考查提取质量与写入开销，（3）检索与路由评测分析索引规模对检索准确率和延迟的影响，（4）记忆维护评测则检验智能体在知识更新后能否立即给出最新答案，并在后续会话中保持回答准确。
 
@@ -74,7 +74,7 @@
 </td>
 <td width="50%">
 
-**🧩 22 种方法预设**<br/>
+**🧩 23 种方法预设**<br/>
 每份 YAML 预设定义模型、服务端点和方法参数。通过 `--agent_config` 切换方法时，可以保留原有的任务配置。
 
 </td>
@@ -235,7 +235,7 @@ project-root/
 │   ├── embedding_rag/              # 稠密检索参考基线
 │   ├── memagent/  mem0/  memochat/ # 序列上下文架构
 │   ├── a_mem/  cognee/  graph_rag/  hipporag/  memoryos/  memtree/  raptor/  zep/  zep_local/ # 结构拓扑架构
-│   └── everos/  letta/  lightmem/  memorag/  self_rag/  simplemem/  MemOS/ # 多范式混合架构
+│   └── everos/  clickhouse_loom/  letta/  lightmem/  memorag/  self_rag/  simplemem/  MemOS/ # 多范式混合架构
 ├── utils/                          # 公共工具及 Long Context、BM25 RAG 基线实现
 ├── requirements.txt               # 按方法组织的默认依赖清单
 ├── environment.yml                # 可复现的默认 Linux/CUDA 环境
@@ -246,7 +246,7 @@ project-root/
 
 ## 🧠 方法概览
 
-比较记忆方法时，可以先选用 Long Context、Embedding RAG 或 BM25 RAG 建立参考基线，再按记忆组织方式选择序列上下文、结构拓扑或多范式混合架构。下表列出全部 22 种预设，配置文件均位于 `config/` 下。
+比较记忆方法时，可以先选用 Long Context、Embedding RAG 或 BM25 RAG 建立参考基线，再按记忆组织方式选择序列上下文、结构拓扑或多范式混合架构。下表列出全部 23 种预设，配置文件均位于 `config/` 下。
 
 | 分类 | 方法 | 预设文件 | 实现位置 | 方法特点 |
 | --- | --- | --- | --- | --- |
@@ -270,6 +270,7 @@ project-root/
 | 多范式混合架构 | SimpleMem | `hybrid_simplemem.yaml` | `methods/simplemem/simplemem_adapter.py` | 语义、关键词、结构化检索的混合方案 |
 | 多范式混合架构 | MemOS | `hybrid_memos.yaml` | `methods/MemOS/source/src/` | 通过 MemOS 的记忆单元管理信息写入与检索 |
 | 多范式混合架构 | EverOS | `hybrid_everos.yaml` | `methods/everos/everos_adapter.py` | 将对话片段写入外部记忆服务，按问题检索相关记忆 |
+| 多范式混合架构 | [ClickHouse Loom](https://github.com/ClickHouse/loom) | `hybrid_clickhouse_loom.yaml` | [`methods/clickhouse_loom/`](methods/clickhouse_loom/README.md) | 将对话片段保存在自托管的 ClickHouse 服务器上，使用混合检索查找相关记忆 |
 | 多范式混合架构 | Self-RAG | `hybrid_self_rag.yaml` | `methods/self_rag/self_rag.py` | 按需检索文档，评估文档相关性及其对候选回答的支持程度 |
 | 多范式混合架构 | MemoRAG | `hybrid_memo_rag.yaml` | `methods/memorag/` | 面向长上下文、依赖缓存的检索流水线 |
 

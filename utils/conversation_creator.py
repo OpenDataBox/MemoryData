@@ -24,6 +24,7 @@ MEMORY_AGENT_NAME_HINTS = (
     "lightmem",
     "a_mem",
     "everos",
+    "clickhouse_loom",
     "MemOS",
 )
 

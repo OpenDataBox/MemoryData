@@ -7,7 +7,7 @@
 <div align="center">
 
   [![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-  ![Methods](https://img.shields.io/badge/Methods-22%20Presets-7C3AED?style=flat-square)
+  ![Methods](https://img.shields.io/badge/Methods-23%20Presets-7C3AED?style=flat-square)
   ![Workloads](https://img.shields.io/badge/Benchmark-5%20Workloads-F97316?style=flat-square)
   ![Platform](https://img.shields.io/badge/Platform-Linux-00D4FF?style=flat-square&logo=linux&logoColor=white)
   ![Taxonomy](https://img.shields.io/badge/Taxonomy-Reference·Sequential·Topological·Hybrid-16A34A?style=flat-square)
@@ -56,7 +56,7 @@
 
 **MemoryData is an open-source benchmark suite for memory systems in LLM agents.** It helps researchers and developers assess trade-offs between task performance and the cost of reading and writing memory across workloads such as long-dialogue question answering, cross-session reasoning and multi-turn database operations.
 
-**End-to-end evaluation** supports [five workloads](#-benchmark-overview) and [22 method presets](#-method-overview) through a common interface. Methods and tasks are configured independently. On LoCoMo, for example, you can compare Long Context, Embedding RAG and GraphRAG using the same conversations, questions and scoring rules.
+**End-to-end evaluation** supports [five workloads](#-benchmark-overview) and [23 method presets](#-method-overview) through a common interface. Methods and tasks are configured independently. On LoCoMo, for example, you can compare Long Context, Embedding RAG and GraphRAG using the same conversations, questions and scoring rules.
 
 **Module-level analysis** uses [four controlled microbenchmarks](benchmark/README.md#microbenchmarks), one for each memory module. As conversation histories grow, (1) the representation and storage benchmark measures how well the system retains early evidence and how much storage it uses, while (2) the extraction benchmark measures extraction quality and write cost, (3) the retrieval and routing benchmark measures retrieval accuracy and latency as the index grows, and (4) the maintenance benchmark tests whether the agent can recall updated facts immediately after a revision and in later sessions.
 
@@ -74,7 +74,7 @@ Use `main.py` for both batch question answering and DB-Bench’s interactive SQL
 </td>
 <td width="50%">
 
-**🧩 22 Method Presets**<br/>
+**🧩 23 Method Presets**<br/>
 Each YAML preset defines the models, endpoints and method parameters. Switch `--agent_config` to compare methods on the same task.
 
 </td>
@@ -235,7 +235,7 @@ project-root/
 │   ├── embedding_rag/              # reference dense-retrieval baseline
 │   ├── memagent/  mem0/  memochat/ # sequential context architectures
 │   ├── a_mem/  cognee/  graph_rag/  hipporag/  memoryos/  memtree/  raptor/  zep/  zep_local/ # structured topology
-│   └── everos/  letta/  lightmem/  memorag/  self_rag/  simplemem/  MemOS/ # multi-paradigm hybrid architectures
+│   └── everos/  clickhouse_loom/  letta/  lightmem/  memorag/  self_rag/  simplemem/  MemOS/ # multi-paradigm hybrid architectures
 ├── utils/                          # shared utilities and implementations of Long Context and BM25 RAG
 ├── requirements.txt               # method-organized default dependency manifest
 ├── environment.yml                # reproducible default Linux/CUDA environment
@@ -246,7 +246,7 @@ project-root/
 
 ## 🧠 Method Overview
 
-Start with Long Context, Embedding RAG or BM25 RAG as a reference baseline. Then choose a memory system by how it organizes information — sequential context, structured topology or a hybrid of multiple approaches. The table lists all 22 presets in `config/` and their implementations.
+Start with Long Context, Embedding RAG or BM25 RAG as a reference baseline. Then choose a memory system by how it organizes information — sequential context, structured topology or a hybrid of multiple approaches. The table lists all 23 presets in `config/` and their implementations.
 
 | Category | Method | Preset file | Implementation | Approach |
 | --- | --- | --- | --- | --- |
@@ -270,6 +270,7 @@ Start with Long Context, Embedding RAG or BM25 RAG as a reference baseline. Then
 | Multi-Paradigm Hybrid Architectures | SimpleMem | `hybrid_simplemem.yaml` | `methods/simplemem/simplemem_adapter.py` | Hybrid semantic, keyword, and structured retrieval |
 | Multi-Paradigm Hybrid Architectures | MemOS | `hybrid_memos.yaml` | `methods/MemOS/source/src/` | Writes and retrieves memories through MemOS memory cubes |
 | Multi-Paradigm Hybrid Architectures | EverOS | `hybrid_everos.yaml` | `methods/everos/everos_adapter.py` | Stores conversation chunks in an external service and retrieves memories by query |
+| Multi-Paradigm Hybrid Architectures | [ClickHouse Loom](https://github.com/ClickHouse/loom) | `hybrid_clickhouse_loom.yaml` | [`methods/clickhouse_loom/`](methods/clickhouse_loom/README.md) | Stores conversation chunks on a self-hosted ClickHouse server and retrieves them with hybrid search |
 | Multi-Paradigm Hybrid Architectures | Self-RAG | `hybrid_self_rag.yaml` | `methods/self_rag/self_rag.py` | Retrieves on demand and checks document relevance and support for candidate answers |
 | Multi-Paradigm Hybrid Architectures | MemoRAG | `hybrid_memo_rag.yaml` | `methods/memorag/` | Cache-heavy retrieval pipeline for long contexts |
 

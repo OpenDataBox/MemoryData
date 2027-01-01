@@ -218,6 +218,8 @@ class AgentWrapper:
             self._initialize_memtree_agent(agent_config, dataset_config)
         elif self._is_agent_type("everos"):
             self._initialize_everos_agent(agent_config, dataset_config)
+        elif self._is_agent_type("clickhouse_loom"):
+            self._initialize_clickhouse_loom_agent(agent_config, dataset_config)
         elif self._is_agent_type("memochat"):
             self._initialize_memochat_agent(agent_config, dataset_config)
         elif self._is_agent_type("memoryos"):
@@ -513,6 +515,7 @@ class AgentWrapper:
             self._is_agent_type("a_mem"),
             self._is_agent_type("memtree"),
             self._is_agent_type("everos"),
+            self._is_agent_type("clickhouse_loom"),
             self._is_agent_type("zep_local"),
             self._is_agent_type("zep"),
             self._is_agent_type("MemOS"),
@@ -2315,6 +2318,37 @@ class AgentWrapper:
         self.everos.prepare()
         self.client = self._create_oai_client()
 
+    def _initialize_clickhouse_loom_agent(self, agent_config, dataset_config):
+        """Initialize ClickHouse Loom with the Python SDK or direct HTTP API."""
+        from methods.clickhouse_loom import ClickHouseLoomAdapter
+
+        self.retrieve_num = agent_config.get("retrieve_num", 10)
+        self.chunk_size = agent_config.get(
+            "agent_chunk_size", dataset_config.get("chunk_size", 0)
+        )
+        base_url = (
+            os.environ.get("LOOM_BASE_URL")
+            or agent_config.get("clickhouse_loom_base_url")
+            or "http://127.0.0.1:7777"
+        )
+        key_env = agent_config.get("clickhouse_loom_api_key_env", "LOOM_API_KEY")
+        api_key = os.environ.get(key_env, "").strip() if key_env else ""
+        self.clickhouse_loom = ClickHouseLoomAdapter(
+            state_path=os.path.join(self.agent_save_to_folder, "clickhouse_loom_ready.json"),
+            base_url=base_url,
+            api_key=api_key or None,
+            org=os.environ.get("LOOM_ORG") or agent_config.get("clickhouse_loom_org", "dev"),
+            transport=agent_config.get("clickhouse_loom_transport", "sdk"),
+            namespace_prefix=agent_config.get("clickhouse_loom_namespace_prefix", "memorydata"),
+            dataset=self.sub_dataset,
+            retrieve_num=self.retrieve_num,
+            search_mode=agent_config.get("clickhouse_loom_search_mode", "rrf"),
+            body_budget_tokens=agent_config.get("clickhouse_loom_body_budget_tokens", 10000),
+            timeout=agent_config.get("clickhouse_loom_timeout_seconds", 120),
+        )
+        self.client = self._create_oai_client()
+        self.agent_start_time = time.time()
+
     def _initialize_zep_local_agent(self, agent_config):
         from methods.zep_local import GraphitiLocalMemory
 
@@ -2414,7 +2448,7 @@ class AgentWrapper:
         # Route to appropriate agent handler based on agent type
         if 'Long_context_agent' in self.agent_name:
             return self._handle_long_context_agent(message, memorizing)
-        elif any(self._is_agent_type(agent_type) for agent_type in ["letta", "cognee", "mem0", "memtree", "memochat", "memoryos", "zep", "simplemem", "lightmem", "a_mem", "everos", "memagent", "MemOS"]):
+        elif any(self._is_agent_type(agent_type) for agent_type in ["letta", "cognee", "mem0", "memtree", "memochat", "memoryos", "zep", "simplemem", "lightmem", "a_mem", "everos", "clickhouse_loom", "memagent", "MemOS"]):
             return self._handle_memory_agent(message, memorizing, query_id, context_id)
         elif self._is_agent_type("rag"):
             return self._handle_rag_agent(message, memorizing, query_id, context_id)
@@ -2655,6 +2689,8 @@ class AgentWrapper:
             return self._handle_a_mem_agent(message, memorizing, query_id, context_id)
         elif self._is_agent_type("everos"):
             return self._handle_everos_agent(message, memorizing, query_id, context_id)
+        elif self._is_agent_type("clickhouse_loom"):
+            return self._handle_clickhouse_loom_agent(message, memorizing, query_id, context_id)
         elif self._is_agent_type("zep_local"):
             return self._handle_zep_local_agent(message, memorizing, query_id, context_id)
         elif self._is_agent_type("zep"):
@@ -2665,6 +2701,52 @@ class AgentWrapper:
             return self._handle_memos_agent(message, memorizing, query_id, context_id)
         else:
             raise NotImplementedError(f"Memory agent type not supported: {self.agent_name}")
+
+    def _handle_clickhouse_loom_agent(self, message, memorizing, query_id, context_id):
+        """Store benchmark chunks in ClickHouse Loom and answer from retrieved chunks."""
+        if memorizing:
+            self.clickhouse_loom.add_chunk(message)
+            return "Memorized"
+
+        memory_construction_time = time.time() - self.agent_start_time
+        retrieved = self.clickhouse_loom.retrieve(message)
+        source_groups = self._extract_locomo_source_id_groups_from_texts(retrieved)
+        contexts = [strip_locomo_metadata(text) for text in retrieved]
+        fitted = self._fit_memories_for_answer(
+            question=message,
+            contexts=contexts,
+            label_prefix="ClickHouse Loom Memory",
+        )
+        memories = (
+            "\n\n".join(f"- {entry}" for entry in fitted)
+            if fitted
+            else "(No retrieved memories found.)"
+        )
+        response, prompt_tokens, completion_tokens = self._generate_answer_from_memories(
+            question=message, memories_text=memories
+        )
+        query_time_len = time.time() - self.agent_start_time - memory_construction_time
+        output = self._create_standard_response(
+            response,
+            prompt_tokens,
+            completion_tokens,
+            memory_construction_time,
+            query_time_len,
+        )
+        self._save_retrieval_debug_payload(
+            {
+                "retrieved_context_paragraphs": fitted,
+                "retrieved_memory_count": len(retrieved),
+                "response": response,
+                "query": message,
+                "clickhouse_loom_namespace": self.clickhouse_loom.namespace,
+                "retrieved_source_id_groups": source_groups,
+            },
+            query_id,
+            context_id,
+        )
+        self.agent_start_time = time.time()
+        return self._attach_locomo_recall_metadata(output, source_groups)
 
     def _handle_zep_local_agent(self, message, memorizing, query_id, context_id):
         namespace = _build_zep_local_namespace(
@@ -4362,7 +4444,7 @@ class AgentWrapper:
     def save_agent(self):
         """Save agent state to disk for persistence."""
         # Currently only implemented for Letta agents
-        if not self._is_agent_type("letta") and not self._is_agent_type("mem0") and not self._is_agent_type("cognee") and not self._is_agent_type("memtree") and not self._is_agent_type("memochat") and not self._is_agent_type("memoryos") and not self._is_agent_type("zep") and not self._is_agent_type("simplemem") and not self._is_agent_type("lightmem") and not self._is_agent_type("a_mem") and not self._is_agent_type("everos") and not self._is_agent_type("MemOS"):
+        if not self._is_agent_type("letta") and not self._is_agent_type("mem0") and not self._is_agent_type("cognee") and not self._is_agent_type("memtree") and not self._is_agent_type("memochat") and not self._is_agent_type("memoryos") and not self._is_agent_type("zep") and not self._is_agent_type("simplemem") and not self._is_agent_type("lightmem") and not self._is_agent_type("a_mem") and not self._is_agent_type("everos") and not self._is_agent_type("clickhouse_loom") and not self._is_agent_type("MemOS"):
             print("\n\n Agent not saved (not implemented for this agent type) \n\n")
             return
 
@@ -4433,6 +4515,8 @@ class AgentWrapper:
             self.memtree.save()
             with open(self.memtree_marker_path, "w") as f:
                 f.write("ready")
+        elif self._is_agent_type("clickhouse_loom"):
+            self.clickhouse_loom.save()
         elif self._is_agent_type("everos"):
             os.makedirs(self.agent_save_to_folder, exist_ok=True)
             with open(self.everos_marker_path, "w", encoding="utf-8") as f:
@@ -4469,7 +4553,7 @@ class AgentWrapper:
         agent_save_folder = self.agent_save_to_folder
         assert os.path.exists(agent_save_folder), f"Folder {agent_save_folder} does not exist."
 
-        if not self._is_agent_type("letta") and not self._is_agent_type("mem0") and not self._is_agent_type("cognee") and not self._is_agent_type("memtree") and not self._is_agent_type("memochat") and not self._is_agent_type("memoryos") and not self._is_agent_type("zep") and not self._is_agent_type("simplemem") and not self._is_agent_type("lightmem") and not self._is_agent_type("a_mem") and not self._is_agent_type("everos") and not self._is_agent_type("MemOS"):
+        if not self._is_agent_type("letta") and not self._is_agent_type("mem0") and not self._is_agent_type("cognee") and not self._is_agent_type("memtree") and not self._is_agent_type("memochat") and not self._is_agent_type("memoryos") and not self._is_agent_type("zep") and not self._is_agent_type("simplemem") and not self._is_agent_type("lightmem") and not self._is_agent_type("a_mem") and not self._is_agent_type("everos") and not self._is_agent_type("clickhouse_loom") and not self._is_agent_type("MemOS"):
             print("\n\nAgent loading not implemented for this agent type\n\n")
             return None
 
@@ -4539,6 +4623,8 @@ class AgentWrapper:
                     "recall tracking. Rebuild the agent state with --force before "
                     "running LoCoMo recall evaluation."
                 )
+        elif self._is_agent_type("clickhouse_loom"):
+            self.clickhouse_loom.load()
         elif self._is_agent_type("everos"):
             if not os.path.exists(self.everos_marker_path):
                 raise FileNotFoundError(
